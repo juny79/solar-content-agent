@@ -1,0 +1,40 @@
+from typing import Dict, Any, Optional
+from agents.trend_hunter import TrendHunterAgent
+from agents.solar_creator import SolarContentCreatorAgent
+from agents.omni_channel import OmniChannelAgent
+from agents.monetization import MonetizationAgent
+from publishers.markdown_publisher import MarkdownPublisher
+from publishers.wordpress_publisher import WordPressPublisher
+
+class SolarContentOrchestrator:
+    def __init__(self, api_key: Optional[str] = None):
+        self.trend_agent = TrendHunterAgent()
+        self.solar_creator = SolarContentCreatorAgent(api_key=api_key)
+        self.omni_channel = OmniChannelAgent(api_key=api_key)
+        self.monetizer = MonetizationAgent()
+        self.md_publisher = MarkdownPublisher()
+        self.wp_publisher = WordPressPublisher()
+
+    def run_pipeline_for_topic(self, topic: Dict[str, Any]) -> Dict[str, Any]:
+        keyword = topic.get("keyword", "")
+        print(f"\n[1/5] 🔍 '{keyword}' 관련 최신 뉴스 수집 및 팩트체크 중...")
+        additional_news = self.trend_agent.search_news_for_keyword(keyword, limit=3)
+
+        print(f"[2/5] ✍️ Upstage Solar LLM으로 SEO 최적화 블로그 본문 작성 중...")
+        raw_blog = self.solar_creator.generate_blog_post(topic, additional_news)
+
+        print(f"[3/5] 💰 맞춤형 제휴마케팅 & 애드센스 & 리드 CTA 수익화 레이어 주입 중...")
+        monetized_blog = self.monetizer.inject_monetization(raw_blog)
+
+        print(f"[4/5] 📱 OSMU 멀티채널(Threads/X, Instagram, 숏폼 영상 대본) 변환 중...")
+        multi_channel_content = self.omni_channel.convert_to_multi_channel(monetized_blog)
+
+        print(f"[5/5] 💾 산출물 로컬 저장 및 CMS 퍼블리싱 처리 중...")
+        saved_files = self.md_publisher.publish_all(topic, monetized_blog, multi_channel_content)
+
+        return {
+            "topic": topic,
+            "blog_post": monetized_blog,
+            "multi_channel": multi_channel_content,
+            "saved_files": saved_files
+        }
