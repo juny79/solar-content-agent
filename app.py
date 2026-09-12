@@ -52,7 +52,16 @@ st.markdown('<div class="sub-header">실시간 트렌드 분석 ➔ SEO 블로�
 with st.sidebar:
     st.header("⚙️ Agent 파이프라인 제어")
     
-    api_key_input = st.text_input("Upstage API Key", value=Config.UPSTAGE_API_KEY, type="password", help=".env 파일에 설정된 키가 기본으로 적용됩니다.")
+    # 보안: API 키는 화면에 노출하지 않고 .env 로컬 환경변수에서만 안전하게 로드
+    has_api_key = bool(Config.UPSTAGE_API_KEY and Config.UPSTAGE_API_KEY.strip() and Config.UPSTAGE_API_KEY != "your_upstage_api_key_here")
+    
+    st.markdown("### 🔒 보안 인증 상태")
+    if has_api_key:
+        st.success("🟢 Upstage API Key 로드 완료 (보안 모드)")
+        st.caption("🔒 API Key는 `.env` 파일에 안전하게 격리되어 있으며 화면 및 클라이언트에 노출되지 않습니다.")
+    else:
+        st.warning("🟡 API Key 미설정 (시뮬레이션/Mock 모드)")
+        st.caption("💡 `.env` 파일에 `UPSTAGE_API_KEY`를 설정하면 정식 API로 전환됩니다.")
     
     st.markdown("---")
     st.subheader("🎯 생성 모드 선택")
@@ -66,18 +75,11 @@ with st.sidebar:
         limit_count = st.slider("수집할 트렌드 개수", min_value=1, max_value=5, value=1)
         
     start_btn = st.button("🚀 파이프라인 가동하기", type="primary", use_container_width=True)
-    
-    st.markdown("---")
-    st.markdown("### 📊 시스템 상태")
-    if api_key_input:
-        st.success("🟢 Solar API 활성화됨")
-    else:
-        st.warning("🟡 Mock 시뮬레이션 모드")
 
 # Main Content Layout Tabs
-tab_run, tab_archive, tab_settings = st.tabs(["⚡ 실시간 실행 & 모니터링", "📁 생성된 콘텐츠 아카이브", "💡 수익화 & 모델 정보"])
+tab_run, tab_archive, tab_settings = st.tabs(["⚡ 실시간 실행 & 모니터링", "📁 생성된 콘텐츠 아카이브", "💡 수익화 & 보안 가이드"])
 
-orchestrator = SolarContentOrchestrator(api_key=api_key_input if api_key_input else None)
+orchestrator = SolarContentOrchestrator()
 
 with tab_run:
     if start_btn:
@@ -184,10 +186,17 @@ with tab_archive:
         st.write("아직 생성된 아카이브 파일이 없습니다.")
 
 with tab_settings:
-    st.subheader("💡 수익화 및 시스템 아키텍처 안내")
+    st.subheader("🔒 보안 및 시스템 아키텍처 안내")
     st.markdown("""
-    - **Upstage Solar LLM**: 한국어 문맥 이해 및 최신 SEO 최적화 글쓰기에 특화된 모델입니다.
-    - **자동 제휴마케팅 (Affiliate)**: IT/전자기기, 경제/금융 등 이슈 키워드에 맞춰 관련 도서/가젯 링크를 자동 삽입합니다.
-    - **구글 애드센스 (AdSense)**: 상단 인라인 및 하단 최적 위치에 반응형 광고 태그를 배치합니다.
-    - **OSMU 확장**: 1개의 블로그 글을 X/Threads, 인스타그램 카드뉴스, 숏폼 스크립트로 1초 만에 재생산합니다.
+    ### 🛡️ API 보안 정책
+    1. **화면 노출 원천 차단**: 웹 UI 상에서 API 키 텍스트박스나 값을 렌더링하지 않으며, 서버 측 로컬 `.env` 파일에서만 직접 로드합니다.
+    2. **Git 추적 제외 (`.gitignore`)**: `.env` 파일은 Git 버전 관리에 절대 포함되지 않아 GitHub 리포지토리에 커밋/푸시되지 않습니다.
+    3. **메모리 보안**: 생성된 아티팩트(JSON/Markdown) 내부에도 API Key 등의 민감한 인증 정보는 기록되지 않습니다.
+
+    ---
+    ### 💡 시스템 아키텍처
+    - **Upstage Solar LLM**: 한국어 문맥 이해 및 최신 SEO 최적화 글쓰기에 특화된 모델.
+    - **자동 제휴마케팅 (Affiliate)**: 이슈 키워드에 맞춰 관련 도서/가젯 링크 자동 삽입.
+    - **구글 애드센스 (AdSense)**: 상단 인라인 및 하단 최적 위치에 반응형 광고 태그 배치.
+    - **OSMU 확장**: 1개의 블로그 글을 X/Threads, 인스타그램 카드뉴스, 숏폼 스크립트로 즉시 재생산.
     """)
