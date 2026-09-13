@@ -1,7 +1,13 @@
+import sys
 import os
 import glob
 import json
 import streamlit as st
+from dotenv import load_dotenv
+
+# .env 새로고침 로드
+load_dotenv(override=True)
+
 from pipeline import SolarContentOrchestrator
 from config import Config
 
@@ -34,13 +40,6 @@ st.markdown("""
         border: 1px solid #E2E8F0;
         margin-bottom: 1rem;
     }
-    .metric-box {
-        background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
-        color: white;
-        padding: 15px;
-        border-radius: 10px;
-        text-align: center;
-    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -52,16 +51,19 @@ st.markdown('<div class="sub-header">실시간 트렌드 분석 ➔ SEO 블로�
 with st.sidebar:
     st.header("⚙️ Agent 파이프라인 제어")
     
-    # 보안: API 키는 화면에 노출하지 않고 .env 로컬 환경변수에서만 안전하게 로드
-    has_api_key = bool(Config.UPSTAGE_API_KEY and Config.UPSTAGE_API_KEY.strip() and Config.UPSTAGE_API_KEY != "your_upstage_api_key_here")
+    # API 키 입력 필드 (기본값으로 .env의 키가 채워지며, 화면에서 직접 수정도 가능)
+    current_key = os.getenv("UPSTAGE_API_KEY", Config.UPSTAGE_API_KEY)
+    api_key_input = st.text_input(
+        "Upstage API Key", 
+        value=current_key, 
+        type="password",
+        help=".env 파일에서 자동 로드되며, 여기서 직접 다른 키를 입력할 수도 있습니다."
+    )
     
-    st.markdown("### 🔒 보안 인증 상태")
-    if has_api_key:
-        st.success("🟢 Upstage API Key 로드 완료 (보안 모드)")
-        st.caption("🔒 API Key는 `.env` 파일에 안전하게 격리되어 있으며 화면 및 클라이언트에 노출되지 않습니다.")
+    if api_key_input and api_key_input.strip() and api_key_input != "your_upstage_api_key_here":
+        st.success("🟢 Upstage Solar API 연결됨")
     else:
-        st.warning("🟡 API Key 미설정 (시뮬레이션/Mock 모드)")
-        st.caption("💡 `.env` 파일에 `UPSTAGE_API_KEY`를 설정하면 정식 API로 전환됩니다.")
+        st.warning("🟡 API Key 미설정 (시뮬레이션 모드)")
     
     st.markdown("---")
     st.subheader("🎯 생성 모드 선택")
@@ -77,9 +79,11 @@ with st.sidebar:
     start_btn = st.button("🚀 파이프라인 가동하기", type="primary", use_container_width=True)
 
 # Main Content Layout Tabs
-tab_run, tab_archive, tab_settings = st.tabs(["⚡ 실시간 실행 & 모니터링", "📁 생성된 콘텐츠 아카이브", "💡 수익화 & 보안 가이드"])
+tab_run, tab_archive, tab_settings = st.tabs(["⚡ 실시간 실행 & 모니터링", "📁 생성된 콘텐츠 아카이브", "💡 수익화 & 품질 가이드"])
 
-orchestrator = SolarContentOrchestrator()
+# Orchestrator 인스턴스 (입력된 API Key 전달)
+active_api_key = api_key_input.strip() if api_key_input else None
+orchestrator = SolarContentOrchestrator(api_key=active_api_key)
 
 with tab_run:
     if start_btn:
@@ -111,14 +115,19 @@ with tab_run:
                 st.write("✍️ **Step 2**: Upstage Solar LLM으로 SEO 최적화 블로그 생성 중...")
                 progress_bar.progress(55)
                 
+                # Execute Pipeline
+                try:
+                    result = orchestrator.run_pipeline_for_topic(topic)
+                except Exception as e:
+                    st.error(f"파이프라인 실행 중 오류 발생: {e}")
+                    status.update(label="❌ 파이프라인 오류 발생", state="error")
+                    continue
+                
                 st.write("💰 **Step 3**: 맞춤형 제휴마케팅 링크, AdSense 슬롯, 뉴스레터 CTA 주입...")
                 progress_bar.progress(75)
                 
                 st.write("📱 **Step 4**: Threads/X, 인스타그램 카드뉴스, 숏폼 대본 OSMU 변환...")
                 progress_bar.progress(90)
-                
-                # Execute Pipeline
-                result = orchestrator.run_pipeline_for_topic(topic)
                 
                 st.write("💾 **Step 5**: 마크다운 파일 및 메타데이터 로컬 저장 완료!")
                 progress_bar.progress(100)
@@ -186,17 +195,24 @@ with tab_archive:
         st.write("아직 생성된 아카이브 파일이 없습니다.")
 
 with tab_settings:
-    st.subheader("🔒 보안 및 시스템 아키텍처 안내")
+    st.subheader("💡 수익화 & 품질 고도화 전략")
+    
     st.markdown("""
-    ### 🛡️ API 보안 정책
-    1. **화면 노출 원천 차단**: 웹 UI 상에서 API 키 텍스트박스나 값을 렌더링하지 않으며, 서버 측 로컬 `.env` 파일에서만 직접 로드합니다.
-    2. **Git 추적 제외 (`.gitignore`)**: `.env` 파일은 Git 버전 관리에 절대 포함되지 않아 GitHub 리포지토리에 커밋/푸시되지 않습니다.
-    3. **메모리 보안**: 생성된 아티팩트(JSON/Markdown) 내부에도 API Key 등의 민감한 인증 정보는 기록되지 않습니다.
-
-    ---
-    ### 💡 시스템 아키텍처
     - **Upstage Solar LLM**: 한국어 문맥 이해 및 최신 SEO 최적화 글쓰기에 특화된 모델.
+    - **보안 가이드**: `.gitignore`에 `.env`가 등록되어 있어 GitHub Push 시 API 키가 안전하게 보호됩니다.
     - **자동 제휴마케팅 (Affiliate)**: 이슈 키워드에 맞춰 관련 도서/가젯 링크 자동 삽입.
     - **구글 애드센스 (AdSense)**: 상단 인라인 및 하단 최적 위치에 반응형 광고 태그 배치.
     - **OSMU 확장**: 1개의 블로그 글을 X/Threads, 인스타그램 카드뉴스, 숏폼 스크립트로 즉시 재생산.
     """)
+    
+    st.divider()
+    st.markdown("### 🏆 [전략 보고서] 원천 블로그 품질 최상위화 가이드라인")
+    
+    guideline_path = os.path.join("docs", "quality_guideline.md")
+    if os.path.exists(guideline_path):
+        with open(guideline_path, "r", encoding="utf-8") as f:
+            guideline_content = f.read()
+        with st.expander("📖 원천 블로그 품질 가이드라인 & 고도화 로드맵 전문 열람하기", expanded=True):
+            st.markdown(guideline_content)
+    else:
+        st.info("가이드라인 문서를 불러올 수 없습니다.")
