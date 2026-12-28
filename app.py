@@ -51,17 +51,22 @@ st.markdown('<div class="sub-header">실시간 트렌드 분석 ➔ SEO 블로�
 with st.sidebar:
     st.header("⚙️ Agent 파이프라인 제어")
     
-    # API 키 입력 필드 (기본값으로 .env의 키가 채워지며, 화면에서 직접 수정도 가능)
-    current_key = os.getenv("UPSTAGE_API_KEY", Config.UPSTAGE_API_KEY)
+    # 보안: .env의 키를 value 등 위젯 인자로 넘기지 않음 (type="password"여도 값이 브라우저로 전송됨)
+    env_api_key = (os.getenv("UPSTAGE_API_KEY") or Config.UPSTAGE_API_KEY or "").strip()
+    if env_api_key == "your_upstage_api_key_here":
+        env_api_key = ""
     api_key_input = st.text_input(
-        "Upstage API Key", 
-        value=current_key, 
+        "Upstage API Key (선택)",
         type="password",
-        help=".env 파일에서 자동 로드되며, 여기서 직접 다른 키를 입력할 수도 있습니다."
+        placeholder="비워두면 .env의 키 사용",
+        help=".env의 키는 서버에서만 사용하며 화면으로 보내지 않습니다. 다른 키를 쓰려면 여기에 입력하세요."
     )
+    typed_api_key = (api_key_input or "").strip()
     
-    if api_key_input and api_key_input.strip() and api_key_input != "your_upstage_api_key_here":
-        st.success("🟢 Upstage Solar API 연결됨")
+    if typed_api_key:
+        st.success("🟢 직접 입력한 API Key 사용")
+    elif env_api_key:
+        st.success("🟢 .env의 API Key 사용")
     else:
         st.warning("🟡 API Key 미설정 (시뮬레이션 모드)")
     
@@ -81,8 +86,8 @@ with st.sidebar:
 # Main Content Layout Tabs
 tab_run, tab_archive, tab_settings = st.tabs(["⚡ 실시간 실행 & 모니터링", "📁 생성된 콘텐츠 아카이브", "💡 수익화 & 품질 가이드"])
 
-# Orchestrator 인스턴스 (입력된 API Key 전달)
-active_api_key = api_key_input.strip() if api_key_input else None
+# Orchestrator 인스턴스 (직접 입력한 키 우선, 없으면 .env의 키)
+active_api_key = typed_api_key or env_api_key or None
 orchestrator = SolarContentOrchestrator(api_key=active_api_key)
 
 with tab_run:
