@@ -1,6 +1,6 @@
 # 🚀 Solar Multi-Channel Content Agent
 
-Upstage의 **Solar LLM**(`solar-pro`, `solar-mini`)을 활용하여 실시간 이슈 탐색부터 SEO 최적화 블로그 글 작성, 멀티채널(Threads/X, Instagram, YouTube Shorts) 변환, 수익화 마케팅(제휴 링크, 애드센스, 뉴스레터 CTA)까지 원스톱으로 자동화하는 자율형 Agent 시스템입니다.
+Upstage의 **Solar LLM**(`solar-pro-4`, `solar-mini-4-5`)을 활용하여 실시간 이슈 탐색부터 SEO 최적화 블로그 글 작성, 멀티채널(Threads/X, Instagram, YouTube Shorts) 변환, 수익화 마케팅(제휴 링크, 애드센스, 뉴스레터 CTA)까지 원스톱으로 자동화하는 자율형 Agent 시스템입니다.
 
 ---
 
