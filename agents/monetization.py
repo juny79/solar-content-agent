@@ -56,6 +56,8 @@ class MonetizationAgent:
         enriched_content = f"{content}{affiliate_md}{adsense_slot_bottom}{lead_cta_md}"
 
         return {
+            "is_fallback": blog_post.get("is_fallback", False),
+            "fallback_reason": blog_post.get("fallback_reason", ""),
             "title": title,
             "meta_description": blog_post.get("meta_description", ""),
             "category": blog_post.get("category", "일반"),

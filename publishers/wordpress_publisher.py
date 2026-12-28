@@ -12,6 +12,9 @@ class WordPressPublisher:
 
     def publish_post(self, blog_post: Dict[str, Any], status: str = "draft") -> Dict[str, Any]:
         """워드프레스에 포스팅 생성 (기본값: draft 임시저장)"""
+        if blog_post.get("is_fallback"):
+            return {"status": "skipped", "message": "Solar API로 생성한 글이 아니라 템플릿 글이므로 발행하지 않습니다."}
+
         if not (self.wp_url and self.wp_user and self.wp_app_pass):
             return {"status": "skipped", "message": "워드프레스 설정 정보(WP_URL, WP_USER, WP_APP_PASS)가 없습니다."}
 

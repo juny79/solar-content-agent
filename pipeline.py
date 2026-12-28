@@ -1,5 +1,5 @@
 import sys
-from typing import Dict, Any, Optional
+from typing import Dict, Any, List, Optional
 from agents.trend_hunter import TrendHunterAgent
 from agents.solar_creator import SolarContentCreatorAgent
 from agents.omni_channel import OmniChannelAgent
@@ -13,6 +13,14 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
+
+def get_fallback_notes(blog_post: Dict[str, Any], multi_channel: Dict[str, Any]) -> List[str]:
+    """Solar API 대신 템플릿으로 만들어진 항목과 이유 (모두 AI로 생성됐으면 빈 목록)"""
+    return [
+        f"{name}: {data.get('fallback_reason') or '원인 미상'}"
+        for name, data in (("블로그", blog_post), ("SNS/영상 대본", multi_channel))
+        if data.get("is_fallback")
+    ]
 
 class SolarContentOrchestrator:
     def __init__(self, api_key: Optional[str] = None):
@@ -45,5 +53,6 @@ class SolarContentOrchestrator:
             "topic": topic,
             "blog_post": monetized_blog,
             "multi_channel": multi_channel_content,
-            "saved_files": saved_files
+            "saved_files": saved_files,
+            "fallback_notes": get_fallback_notes(monetized_blog, multi_channel_content)
         }

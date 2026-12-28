@@ -34,16 +34,26 @@ def main():
         print("\n🌐 실시간 트렌드 급상승 키워드를 탐색합니다...")
         topics = orchestrator.trend_agent.fetch_trending_topics(limit=args.limit)
 
+    fallback_count = 0
     for i, topic in enumerate(topics, 1):
         print(f"\n==================== [작업 {i}/{len(topics)}] '{topic['keyword']}' ====================")
         result = orchestrator.run_pipeline_for_topic(topic)
         
-        print("\n✨ [성공] 파이프라인 처리가 완료되었습니다!")
+        if result["fallback_notes"]:
+            fallback_count += 1
+            print("\n⚠️ [주의] AI 생성에 실패해 템플릿으로 저장했습니다. 발행하지 마세요.")
+            for note in result["fallback_notes"]:
+                print(f"   - {note}")
+        else:
+            print("\n✨ [성공] 파이프라인 처리가 완료되었습니다!")
         print(f"📄 블로그 포스팅 파일: {result['saved_files']['blog_file']}")
         print(f"📱 SNS/영상 대본 파일: {result['saved_files']['sns_file']}")
         print(f"📊 메타데이터 파일:    {result['saved_files']['meta_file']}")
 
-    print("\n🎉 모든 작업이 성공적으로 종료되었습니다.")
+    if fallback_count:
+        print(f"\n⚠️ 작업 {len(topics)}건 중 {fallback_count}건에 템플릿 콘텐츠가 포함되어 있습니다.")
+    else:
+        print("\n🎉 모든 작업이 성공적으로 종료되었습니다.")
 
 if __name__ == "__main__":
     main()

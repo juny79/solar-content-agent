@@ -24,6 +24,7 @@ class OmniChannelAgent:
             '{"threads_x_thread": ["..."], "instagram_card_news": [{"slide": 1, "headline": "...", "body": "...", "visual_prompt": "..."}], "shortform_video_script": [{"time_sec": "0-3s", "visual": "...", "narration": "...", "subtitle": "..."}]}'
         )
 
+        fallback_reason = "API 키 미설정"
         if self.client:
             try:
                 response = self.client.chat.completions.create(
@@ -35,12 +36,19 @@ class OmniChannelAgent:
                     response_format={"type": "json_object"},
                     temperature=0.7
                 )
-                return json.loads(response.choices[0].message.content)
+                multi = json.loads(response.choices[0].message.content)
+                channels = ("threads_x_thread", "instagram_card_news", "shortform_video_script")
+                if not isinstance(multi, dict) or not any(multi.get(c) for c in channels):
+                    raise ValueError("응답에 채널 콘텐츠가 없습니다")
+                return {**multi, "is_fallback": False}
             except Exception as e:
                 print(f"[OmniChannel] API Error ({e}), using default fallback.")
+                fallback_reason = f"Solar API 오류 ({type(e).__name__})"
 
         tag_str = " ".join([f"#{t}" for t in tags[:4]])
         return {
+            "is_fallback": True,
+            "fallback_reason": fallback_reason,
             "threads_x_thread": [
                 f'🚨 지금 화제인 "{title}" 아직도 모르신다면 딱 1분만 주목하세요! 🧵👇',
                 "1️⃣ 핵심 배경: 기존 패러다임을 뒤흔드는 새로운 트렌드의 시작\n2️⃣ 꼭 챙겨야 할 변화: 놓치면 손해보는 주요 혜택들",

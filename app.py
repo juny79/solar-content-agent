@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 # .env 새로고침 로드
 load_dotenv(override=True)
 
-from pipeline import SolarContentOrchestrator
+from pipeline import SolarContentOrchestrator, get_fallback_notes
 from config import Config
 
 # Page Configuration
@@ -136,7 +136,13 @@ with tab_run:
                 
                 st.write("💾 **Step 5**: 마크다운 파일 및 메타데이터 로컬 저장 완료!")
                 progress_bar.progress(100)
-                status.update(label="✅ 모든 멀티채널 콘텐츠 생성 완료!", state="complete", expanded=False)
+                if result["fallback_notes"]:
+                    status.update(label="⚠️ AI 생성 실패: 템플릿으로 저장됨", state="error", expanded=False)
+                else:
+                    status.update(label="✅ 모든 멀티채널 콘텐츠 생성 완료!", state="complete", expanded=False)
+            
+            if result["fallback_notes"]:
+                st.warning("⚠️ 아래 항목은 AI가 쓴 글이 아니라 템플릿입니다. 발행하지 마세요.\n\n- " + "\n- ".join(result["fallback_notes"]))
             
             # Display Results in Structured Columns
             col_b, col_s = st.columns([1.2, 1])
@@ -173,7 +179,10 @@ with tab_run:
                         st.info(f"✨ **자막**: {sc.get('subtitle')}")
                         st.divider()
                         
-            st.success(f"🎉 저장 완료: `{result['saved_files']['blog_file']}`")
+            if result["fallback_notes"]:
+                st.info(f"💾 템플릿 저장 위치: `{result['saved_files']['blog_file']}`")
+            else:
+                st.success(f"🎉 저장 완료: `{result['saved_files']['blog_file']}`")
             st.divider()
     else:
         st.info("👈 왼쪽 사이드바에서 모드를 선택하고 **[🚀 파이프라인 가동하기]** 버튼을 클릭하세요.")
@@ -188,6 +197,10 @@ with tab_archive:
         if selected_meta:
             with open(selected_meta, "r", encoding="utf-8") as f:
                 saved_data = json.load(f)
+                
+            archive_notes = get_fallback_notes(saved_data.get("blog_post", {}), saved_data.get("multi_channel", {}))
+            if archive_notes:
+                st.warning("⚠️ 템플릿 콘텐츠가 포함되어 있습니다. 발행하지 마세요.\n\n- " + "\n- ".join(archive_notes))
                 
             arc_col1, arc_col2 = st.columns([1.2, 1])
             with arc_col1:

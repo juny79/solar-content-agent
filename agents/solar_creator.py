@@ -34,6 +34,7 @@ class SolarContentCreatorAgent:
             '{"title": "...", "meta_description": "...", "category": "...", "tags": ["..."], "content_markdown": "..."}'
         )
 
+        fallback_reason = "API 키 미설정"
         if self.client:
             try:
                 response = self.client.chat.completions.create(
@@ -45,12 +46,18 @@ class SolarContentCreatorAgent:
                     response_format={"type": "json_object"},
                     temperature=0.7
                 )
-                return json.loads(response.choices[0].message.content)
+                blog = json.loads(response.choices[0].message.content)
+                if not isinstance(blog, dict) or not blog.get("title") or not blog.get("content_markdown"):
+                    raise ValueError("응답에 제목 또는 본문이 없습니다")
+                return {**blog, "is_fallback": False}
             except Exception as e:
                 print(f"[SolarCreator] API Error ({e}), using default fallback template.")
+                fallback_reason = f"Solar API 오류 ({type(e).__name__})"
 
         first_tag = keyword.split()[0] if keyword else "트렌드"
         return {
+            "is_fallback": True,
+            "fallback_reason": fallback_reason,
             "title": f"🔥 2026 최신 트렌드 완벽 분석: {keyword} 핵심 총정리",
             "meta_description": f"{keyword}의 최신 이슈 배경부터 핵심 요점, 향후 전망까지 한눈에 알기 쉽게 정리해 드립니다.",
             "category": "트렌드 & IT/경제",

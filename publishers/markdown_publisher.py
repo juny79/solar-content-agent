@@ -27,6 +27,7 @@ category: "{blog_post.get('category', '')}"
 tags: {json.dumps(blog_post.get('tags', []), ensure_ascii=False)}
 meta_description: "{blog_post.get('meta_description', '')}"
 published_at: "{timestamp}"
+generation_status: "{'template' if blog_post.get('is_fallback') else 'ai'}"
 ---
 
 """
@@ -38,6 +39,7 @@ published_at: "{timestamp}"
         
         sns_md = f"""# 📱 멀티채널(SNS / 숏폼 영상) 배포 패키지
 **원문 포스팅**: {blog_post.get('title', '')}
+**생성 방식**: {'템플릿 (발행 금지)' if multi_channel.get('is_fallback') else 'AI 생성'}
 
 ---
 
