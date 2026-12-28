@@ -144,6 +144,9 @@ with tab_run:
             if result["fallback_notes"]:
                 st.warning("⚠️ 아래 항목은 AI가 쓴 글이 아니라 템플릿입니다. 발행하지 마세요.\n\n- " + "\n- ".join(result["fallback_notes"]))
             
+            if result["source_note"]:
+                st.warning(f"⚠️ {result['source_note']}")
+            
             # Display Results in Structured Columns
             col_b, col_s = st.columns([1.2, 1])
             

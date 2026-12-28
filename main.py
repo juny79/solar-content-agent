@@ -46,6 +46,8 @@ def main():
                 print(f"   - {note}")
         else:
             print("\n✨ [성공] 파이프라인 처리가 완료되었습니다!")
+        if result["source_note"]:
+            print(f"⚠️ [근거 부족] {result['source_note']}")
         print(f"📄 블로그 포스팅 파일: {result['saved_files']['blog_file']}")
         print(f"📱 SNS/영상 대본 파일: {result['saved_files']['sns_file']}")
         print(f"📊 메타데이터 파일:    {result['saved_files']['meta_file']}")
